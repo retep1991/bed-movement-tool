@@ -26,95 +26,37 @@ main {
   width: 100%;
   padding: 20px;
 }
-h1 {
-  font-size: 1.4rem;
-  margin-bottom: 8px;
-}
-p.lead {
-  color: #555;
-  font-size: 0.9rem;
-  margin-bottom: 16px;
-}
-.form-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.field {
-  flex: 1;
-  min-width: 140px;
-}
-label {
-  display: block;
-  font-size: 0.75rem;
-  color: #444;
-  margin-bottom: 4px;
-}
+h1 { font-size: 1.4rem; margin-bottom: 8px; }
+p.lead { color: #555; font-size: 0.9rem; margin-bottom: 16px; }
+.form-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.field { flex: 1; min-width: 140px; }
+label { display: block; font-size: 0.75rem; color: #444; margin-bottom: 4px; }
 input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-  font-size: 16px; /* prevents iPhone zoom */
-  background: #fafafa;
-  -webkit-appearance: none;
+  width: 100%; padding: 10px 12px; border: 1px solid #ddd;
+  border-radius: 10px; font-size: 16px; background: #fafafa; -webkit-appearance: none;
 }
-input:focus {
-  border-color: var(--blue);
-  outline: none;
-  background: #fff;
-}
+input:focus { border-color: var(--blue); outline: none; background: #fff; }
 button {
-  border: none;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: 0.2s;
+  border: none; padding: 10px 14px; border-radius: 10px;
+  font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: 0.2s;
 }
 button.primary { background: var(--blue); color: #fff; }
 button.secondary { background: #fff; border: 1px solid #ccc; color: #333; }
 button.green { background: var(--green); color: #fff; }
 button:hover { opacity: 0.9; }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 14px;
-}
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; margin-top: 14px; }
 th, td {
-  padding: 8px 6px;
-  border-bottom: 1px solid #eee;
-  text-align: left;
-  font-size: 0.9rem;
+  padding: 8px 6px; border-bottom: 1px solid #eee;
+  text-align: left; font-size: 0.9rem;
 }
 textarea {
-  width: 100%;
-  min-height: 200px;
-  margin-top: 12px;
-  border-radius: 10px;
-  padding: 10px;
-  border: 1px solid #ddd;
-  font-size: 15px;
-  resize: vertical;
-  background: #fafafa;
+  width: 100%; min-height: 200px; margin-top: 12px;
+  border-radius: 10px; padding: 10px; border: 1px solid #ddd;
+  font-size: 15px; resize: vertical; background: #fafafa;
 }
-textarea:focus {
-  border-color: var(--blue);
-  background: #fff;
-}
-footer {
-  font-size: 0.75rem;
-  text-align: center;
-  margin-top: 12px;
-  color: #777;
-}
+textarea:focus { border-color: var(--blue); background: #fff; }
+footer { font-size: 0.75rem; text-align: center; margin-top: 12px; color: #777; }
 @media (max-width: 480px) {
   .form-row { flex-direction: column; }
   .actions { flex-direction: column; align-items: stretch; }
@@ -186,6 +128,7 @@ const els={
   tableBody:document.querySelector('#entriesTable tbody'),
   genBtn:el('genBtn'),output:el('outputArea'),copyBtn:el('copyBtn'),waBtn:el('waBtn')
 };
+
 function normalize(s){return(s||'').trim();}
 function parseBed(b){const m=b.match(/(\\d+)/);return m?{n:+m[1],s:b.replace(/\\d+/,'').toUpperCase()}:{n:Infinity,s:b.toUpperCase()};}
 function compareBed(a,b){const A=parseBed(a.bed),B=parseBed(b.bed);return A.n-B.n||A.s.localeCompare(B.s);}
@@ -204,12 +147,14 @@ function renderTable(){
     </tr>`);
   });
 }
+
 function edit(i){
   const e=state.entries[i];
   Object.entries(e).forEach(([k,v])=>els[k]&&(els[k].value=v));
   state.editingIndex=i;
   els.addBtn.textContent='💾 Update Entry';
 }
+
 function delRow(i){state.entries.splice(i,1);renderTable();generate();}
 function clear(){['bed','outName','transferredTo','inName','comingFrom'].forEach(f=>els[f].value='');state.editingIndex=-1;els.addBtn.textContent='➕ Add / Update Entry';}
 function getEntry(){return{bed:normalize(els.bed.value),outName:normalize(els.outName.value),transferredTo:normalize(els.transferredTo.value),inName:normalize(els.inName.value),comingFrom:normalize(els.comingFrom.value)};}
@@ -226,26 +171,28 @@ function generate(){
   const sorted=[...state.entries].sort(compareBed);
   const d=new Date().toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'});
   let txt=`🏥 Bed Movement – ${d}\\n\\n`;
-  sorted.forEach(e=>{
+  sorted.forEach((e,idx)=>{
     txt+=`🛏️ Bed ${e.bed}:\\n`;
     if(e.outName)txt+=`- ${e.outName}${e.transferredTo?` → Transferred to ${e.transferredTo}`:''}\\n`;
-    if(e.inName)txt+=`- New patient: ${e.inName}${e.comingFrom?` (from ${e.comingFrom})`:''}\\n\\n`;
+    if(e.inName)txt+=`- New patient: ${e.inName}${e.comingFrom?` (from ${e.comingFrom})`:''}\\n`;
+    if(idx<sorted.length-1) txt+="\\n"; // add one extra blank line between beds
   });
   els.output.value=txt.trim();
   return txt;
 }
+
 els.genBtn.onclick=generate;
 els.copyBtn.onclick=()=>{if(!els.output.value)return alert('Nothing to copy');navigator.clipboard.writeText(els.output.value);alert('Copied!');};
 els.waBtn.onclick=()=>{if(!els.output.value)return alert('Generate output first');window.open('https://wa.me/?text='+encodeURIComponent(els.output.value),'_blank');};
 
-// Enter navigation for smooth flow
+// Enter navigation
 const inputs=[els.bed,els.outName,els.transferredTo,els.inName,els.comingFrom];
 inputs.forEach((inp,idx)=>{
   inp.addEventListener('keydown',e=>{
     if(e.key==='Enter'){
       e.preventDefault();
       if(idx<inputs.length-1)inputs[idx+1].focus();
-      else els.addBtn.click(); // last field adds entry
+      else els.addBtn.click();
     }
   });
 });
