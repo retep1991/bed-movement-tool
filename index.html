@@ -2,175 +2,243 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Bed Movement</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>🏥 Bed Movement Tool</title>
 <style>
-  :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; color:#222}
-  body{margin:0;background:#f6f7fb;padding:18px;display:flex;justify-content:center}
-  .card{width:100%;max-width:900px;background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(20,24,40,0.08);padding:18px}
-  h1{margin:0 0 8px;font-size:20px;display:flex;align-items:center;gap:10px}
-  p.lead{margin:0 0 14px;color:#555}
-  .form-row{display:flex;gap:8px;flex-wrap:wrap}
-  .field{flex:1;min-width:140px}
-  label{display:block;font-size:12px;color:#444;margin-bottom:6px}
-  input,select{width:100%;padding:8px 10px;border:1px solid #e3e6ef;border-radius:8px;font-size:14px}
-  button{background:#1155cc;color:#fff;border:0;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer}
-  button.ghost{background:#fff;color:#1155cc;border:1px solid #d6e0ff}
-  table{width:100%;border-collapse:collapse;margin-top:12px}
-  th,td{padding:8px 6px;border-bottom:1px dashed #eef2ff;text-align:left;font-size:14px}
-  tr:last-child td{border-bottom:0}
-  .actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
-  .output{margin-top:14px}
-  textarea{width:100%;min-height:220px;border-radius:8px;padding:12px;border:1px solid #e3e6ef;font-family:inherit;resize:vertical}
-  .small{font-size:13px;color:#666}
-  .btn-row{display:flex;gap:8px;align-items:center}
-  .muted{color:#777;font-size:13px}
-  @media (max-width:520px){ .form-row{flex-direction:column} .field{min-width:unset} }
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #111;
+  --blue: #1769ff;
+  --green: #25d366;
+}
+body {
+  margin: 0;
+  background: #f7f8fa;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+main {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  max-width: 700px;
+  width: 100%;
+  padding: 20px;
+}
+h1 {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+p.lead {
+  color: #555;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+}
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.field {
+  flex: 1;
+  min-width: 140px;
+}
+label {
+  display: block;
+  font-size: 0.75rem;
+  color: #444;
+  margin-bottom: 4px;
+}
+input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  font-size: 16px; /* prevents iPhone zoom */
+  background: #fafafa;
+  -webkit-appearance: none;
+}
+input:focus {
+  border-color: var(--blue);
+  outline: none;
+  background: #fff;
+}
+button {
+  border: none;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: 0.2s;
+}
+button.primary { background: var(--blue); color: #fff; }
+button.secondary { background: #fff; border: 1px solid #ccc; color: #333; }
+button.green { background: var(--green); color: #fff; }
+button:hover { opacity: 0.9; }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+}
+th, td {
+  padding: 8px 6px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+  font-size: 0.9rem;
+}
+textarea {
+  width: 100%;
+  min-height: 200px;
+  margin-top: 12px;
+  border-radius: 10px;
+  padding: 10px;
+  border: 1px solid #ddd;
+  font-size: 15px;
+  resize: vertical;
+  background: #fafafa;
+}
+textarea:focus {
+  border-color: var(--blue);
+  background: #fff;
+}
+footer {
+  font-size: 0.75rem;
+  text-align: center;
+  margin-top: 12px;
+  color: #777;
+}
+@media (max-width: 480px) {
+  .form-row { flex-direction: column; }
+  .actions { flex-direction: column; align-items: stretch; }
+  button { width: 100%; }
+}
 </style>
 </head>
 <body>
-  <main class="card">
-    <h1>🏥 Bed Movement Tool</h1>
-    <p class="lead">Add bed transfers & admissions, then generate a WhatsApp-ready summary (sorted by bed number).</p>
+<main>
+  <h1>🏥 Bed Movement Tool</h1>
+  <p class="lead">Enter bed transfers and new admissions, then generate a WhatsApp message.</p>
 
-    <div id="input-area">
-      <div class="form-row" style="margin-bottom:8px">
-        <div class="field">
-          <label for="bed">Bed number</label>
-          <input id="bed" placeholder="e.g. 1, 12, 23B, B12" />
-        </div>
-        <div class="field">
-          <label for="outName">Transferred-out patient (name)</label>
-          <input id="outName" placeholder="e.g. John Tan" />
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="field">
-          <label for="transferredTo">Transferred to (ward / optional bed)</label>
-          <input id="transferredTo" placeholder="e.g. Ward 2A (bed 5)" />
-        </div>
-        <div class="field">
-          <label for="inName">Admitting patient (name)</label>
-          <input id="inName" placeholder="e.g. Sarah Lee" />
-        </div>
-        <div class="field">
-          <label for="comingFrom">Coming from</label>
-          <input id="comingFrom" placeholder="e.g. ER, ICU, OT" />
-        </div>
-      </div>
-
-      <div class="actions">
-        <button id="addBtn">➕ Add / Update Entry</button>
-        <button id="clearBtn" class="ghost">Clear Inputs</button>
-        <div style="margin-left:auto" class="muted small">Press Enter to move to next field. On last field → adds entry.</div>
-      </div>
+  <div class="form-row">
+    <div class="field">
+      <label for="bed">Bed number</label>
+      <input id="bed" inputmode="text" autocorrect="off" autocapitalize="none" placeholder="e.g. 1, 12, 23B" />
     </div>
-
-    <table id="entriesTable">
-      <thead>
-        <tr><th>Bed</th><th>Transferred-out</th><th>Transferred to</th><th>Admit (from)</th><th>Actions</th></tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-
-    <div class="output">
-      <div class="btn-row" style="margin-bottom:8px">
-        <button id="genBtn">🖨️ Generate Output</button>
-        <button id="copyBtn" class="ghost">📋 Copy</button>
-        <button id="waBtn" style="background:#25D366">💬 WhatsApp</button>
-      </div>
-      <textarea id="outputArea" placeholder="Generated Bed Movement output will appear here..." readonly></textarea>
+    <div class="field">
+      <label for="outName">Transferred-out patient</label>
+      <input id="outName" autocorrect="off" autocapitalize="words" placeholder="e.g. John Tan" />
     </div>
-  </main>
+  </div>
+
+  <div class="form-row">
+    <div class="field">
+      <label for="transferredTo">Transferred to</label>
+      <input id="transferredTo" autocorrect="off" autocapitalize="words" placeholder="e.g. Ward 2A (bed 5)" />
+    </div>
+    <div class="field">
+      <label for="inName">Admitting patient</label>
+      <input id="inName" autocorrect="off" autocapitalize="words" placeholder="e.g. Sarah Lee" />
+    </div>
+    <div class="field">
+      <label for="comingFrom">Coming from</label>
+      <input id="comingFrom" autocorrect="off" autocapitalize="words" placeholder="e.g. ER, ICU, OT" />
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="addBtn" class="primary">➕ Add / Update Entry</button>
+    <button id="clearBtn" class="secondary">Clear Inputs</button>
+  </div>
+
+  <table id="entriesTable">
+    <thead>
+      <tr><th>Bed</th><th>Transferred-out</th><th>Transferred to</th><th>Admitting (from)</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="actions" style="margin-top:16px">
+    <button id="genBtn" class="primary">🖨️ Generate Output</button>
+    <button id="copyBtn" class="secondary">📋 Copy</button>
+    <button id="waBtn" class="green">💬 WhatsApp</button>
+  </div>
+
+  <textarea id="outputArea" placeholder="Generated Bed Movement output will appear here..." readonly></textarea>
+
+  <footer>Tap Enter to move between fields. On last field → adds entry automatically.</footer>
+</main>
 
 <script>
-const state = { entries: [], editingIndex: -1 };
-
-const els = {
-  bed: document.getElementById('bed'),
-  outName: document.getElementById('outName'),
-  transferredTo: document.getElementById('transferredTo'),
-  inName: document.getElementById('inName'),
-  comingFrom: document.getElementById('comingFrom'),
-  addBtn: document.getElementById('addBtn'),
-  clearBtn: document.getElementById('clearBtn'),
-  tableBody: document.querySelector('#entriesTable tbody'),
-  genBtn: document.getElementById('genBtn'),
-  outputArea: document.getElementById('outputArea'),
-  copyBtn: document.getElementById('copyBtn'),
-  waBtn: document.getElementById('waBtn')
+const state={entries:[],editingIndex:-1};
+const el=id=>document.getElementById(id);
+const els={
+  bed:el('bed'),outName:el('outName'),transferredTo:el('transferredTo'),
+  inName:el('inName'),comingFrom:el('comingFrom'),
+  addBtn:el('addBtn'),clearBtn:el('clearBtn'),
+  tableBody:document.querySelector('#entriesTable tbody'),
+  genBtn:el('genBtn'),output:el('outputArea'),copyBtn:el('copyBtn'),waBtn:el('waBtn')
 };
-
-function normalize(s){return (s||'').trim();}
-function parseBed(b){const m=b.match(/(\d+)/);if(m)return{n:+m[1],s:b.replace(/\d+/,'').toUpperCase()};return{n:Infinity,s:b.toUpperCase()};}
+function normalize(s){return(s||'').trim();}
+function parseBed(b){const m=b.match(/(\\d+)/);return m?{n:+m[1],s:b.replace(/\\d+/,'').toUpperCase()}:{n:Infinity,s:b.toUpperCase()};}
 function compareBed(a,b){const A=parseBed(a.bed),B=parseBed(b.bed);return A.n-B.n||A.s.localeCompare(B.s);}
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+function escapeHtml(s){return s.replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 
 function renderTable(){
-  const tb=els.tableBody;tb.innerHTML='';
+  els.tableBody.innerHTML='';
   state.entries.forEach((e,i)=>{
-    tb.insertAdjacentHTML('beforeend',`
-      <tr>
-        <td>${escapeHtml(e.bed)}</td>
-        <td>${escapeHtml(e.outName)}</td>
-        <td>${escapeHtml(e.transferredTo)}</td>
-        <td>${escapeHtml(e.inName)} ${e.comingFrom?`(<span class="muted">${escapeHtml(e.comingFrom)}</span>)`:''}</td>
-        <td><button onclick="editRow(${i})">Edit</button> <button onclick="delRow(${i})">Del</button></td>
-      </tr>`);
+    els.tableBody.insertAdjacentHTML('beforeend',`
+    <tr>
+      <td>${escapeHtml(e.bed)}</td>
+      <td>${escapeHtml(e.outName)}</td>
+      <td>${escapeHtml(e.transferredTo)}</td>
+      <td>${escapeHtml(e.inName)} ${e.comingFrom?`(<span style='color:#666'>${escapeHtml(e.comingFrom)}</span>)`:''}</td>
+      <td><button onclick="edit(${i})">Edit</button> <button onclick="delRow(${i})">Del</button></td>
+    </tr>`);
   });
 }
-
-function editRow(i){
+function edit(i){
   const e=state.entries[i];
-  Object.entries(e).forEach(([k,v])=>{if(els[k])els[k].value=v;});
+  Object.entries(e).forEach(([k,v])=>els[k]&&(els[k].value=v));
   state.editingIndex=i;
   els.addBtn.textContent='💾 Update Entry';
 }
-function delRow(i){state.entries.splice(i,1);renderTable();generateOutput();}
-
-function clearInputs(){
-  ['bed','outName','transferredTo','inName','comingFrom'].forEach(id=>els[id].value='');
-  state.editingIndex=-1;
-  els.addBtn.textContent='➕ Add / Update Entry';
-}
-
-function getEntry(){
-  return {
-    bed:normalize(els.bed.value),
-    outName:normalize(els.outName.value),
-    transferredTo:normalize(els.transferredTo.value),
-    inName:normalize(els.inName.value),
-    comingFrom:normalize(els.comingFrom.value)
-  };
-}
+function delRow(i){state.entries.splice(i,1);renderTable();generate();}
+function clear(){['bed','outName','transferredTo','inName','comingFrom'].forEach(f=>els[f].value='');state.editingIndex=-1;els.addBtn.textContent='➕ Add / Update Entry';}
+function getEntry(){return{bed:normalize(els.bed.value),outName:normalize(els.outName.value),transferredTo:normalize(els.transferredTo.value),inName:normalize(els.inName.value),comingFrom:normalize(els.comingFrom.value)};}
 
 els.addBtn.onclick=()=>{
-  const e=getEntry();
-  if(!e.bed)return alert('Enter bed number');
+  const e=getEntry();if(!e.bed)return alert('Enter bed number');
   if(state.editingIndex>=0)state.entries[state.editingIndex]=e;else state.entries.push(e);
-  clearInputs();renderTable();generateOutput();els.bed.focus();
+  clear();renderTable();generate();els.bed.focus();
 };
-els.clearBtn.onclick=clearInputs;
+els.clearBtn.onclick=clear;
 
-function generateOutput(){
-  if(!state.entries.length){els.outputArea.value='';return;}
+function generate(){
+  if(!state.entries.length){els.output.value='';return;}
   const sorted=[...state.entries].sort(compareBed);
   const d=new Date().toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'});
-  let txt=`🏥 Bed Movement – ${d}\n\n`;
+  let txt=`🏥 Bed Movement – ${d}\\n\\n`;
   sorted.forEach(e=>{
-    txt+=`🛏️ Bed ${e.bed}:\n`;
-    if(e.outName)txt+=`- ${e.outName}${e.transferredTo?` → Transferred to ${e.transferredTo}`:''}\n`;
-    if(e.inName)txt+=`- New patient: ${e.inName}${e.comingFrom?` (from ${e.comingFrom})`:''}\n\n`;
+    txt+=`🛏️ Bed ${e.bed}:\\n`;
+    if(e.outName)txt+=`- ${e.outName}${e.transferredTo?` → Transferred to ${e.transferredTo}`:''}\\n`;
+    if(e.inName)txt+=`- New patient: ${e.inName}${e.comingFrom?` (from ${e.comingFrom})`:''}\\n\\n`;
   });
-  els.outputArea.value=txt.trim();
+  els.output.value=txt.trim();
   return txt;
 }
-els.genBtn.onclick=generateOutput;
-els.copyBtn.onclick=()=>{if(!els.outputArea.value)return alert('Nothing to copy');navigator.clipboard.writeText(els.outputArea.value);alert('Copied!');};
-els.waBtn.onclick=()=>{if(!els.outputArea.value)return alert('Generate output first');window.open('https://wa.me/?text='+encodeURIComponent(els.outputArea.value),'_blank');};
+els.genBtn.onclick=generate;
+els.copyBtn.onclick=()=>{if(!els.output.value)return alert('Nothing to copy');navigator.clipboard.writeText(els.output.value);alert('Copied!');};
+els.waBtn.onclick=()=>{if(!els.output.value)return alert('Generate output first');window.open('https://wa.me/?text='+encodeURIComponent(els.output.value),'_blank');};
 
-// ENTER navigation
+// Enter navigation for smooth flow
 const inputs=[els.bed,els.outName,els.transferredTo,els.inName,els.comingFrom];
 inputs.forEach((inp,idx)=>{
   inp.addEventListener('keydown',e=>{
@@ -181,7 +249,6 @@ inputs.forEach((inp,idx)=>{
     }
   });
 });
-
 </script>
 </body>
 </html>
