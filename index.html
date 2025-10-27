@@ -130,9 +130,9 @@ const els={
 };
 
 function normalize(s){return(s||'').trim();}
-function parseBed(b){const m=b.match(/(\\d+)/);return m?{n:+m[1],s:b.replace(/\\d+/,'').toUpperCase()}:{n:Infinity,s:b.toUpperCase()};}
+function parseBed(b){const m=b.match(/(\d+)/);return m?{n:+m[1],s:b.replace(/\d+/,'').toUpperCase()}:{n:Infinity,s:b.toUpperCase()};}
 function compareBed(a,b){const A=parseBed(a.bed),B=parseBed(b.bed);return A.n-B.n||A.s.localeCompare(B.s);}
-function escapeHtml(s){return s.replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 
 function renderTable(){
   els.tableBody.innerHTML='';
@@ -170,12 +170,12 @@ function generate(){
   if(!state.entries.length){els.output.value='';return;}
   const sorted=[...state.entries].sort(compareBed);
   const d=new Date().toLocaleDateString(undefined,{day:'2-digit',month:'short',year:'numeric'});
-  let txt=`🏥 Bed Movement – ${d}\\n\\n`;
+  let txt=`🏥 Bed Movement – ${d}\n\n`;
   sorted.forEach((e,idx)=>{
-    txt+=`🛏️ Bed ${e.bed}:\\n`;
-    if(e.outName)txt+=`- ${e.outName}${e.transferredTo?` → Transferred to ${e.transferredTo}`:''}\\n`;
-    if(e.inName)txt+=`- New patient: ${e.inName}${e.comingFrom?` (from ${e.comingFrom})`:''}\\n`;
-    if(idx<sorted.length-1) txt+="\\n"; // add one extra blank line between beds
+    txt+=`🛏️ Bed ${e.bed}:\n`;
+    if(e.outName)txt+=`- ${e.outName}${e.transferredTo?` → Transferred to ${e.transferredTo}`:''}\n`;
+    if(e.inName)txt+=`- New patient: ${e.inName}${e.comingFrom?` (from ${e.comingFrom})`:''}\n`;
+    if(idx<sorted.length-1) txt+=`\n`; // one blank line between beds
   });
   els.output.value=txt.trim();
   return txt;
