@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bed Movement</title>
+<style>
+  :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial; color:#222}
+  body{margin:0;background:#f6f7fb;padding:18px;display:flex;justify-content:center}
+  .card{width:100%;max-width:900px;background:#fff;border-radius:12px;box-shadow:0 6px 18px rgba(20,24,40,0.08);padding:18px}
+  h1{margin:0 0 8px;font-size:20px;display:flex;align-items:center;gap:10px}
+  p.lead{margin:0 0 14px;color:#555}
+  .form-row{display:flex;gap:8px;flex-wrap:wrap}
+  .field{flex:1;min-width:140px}
+  label{display:block;font-size:12px;color:#444;margin-bottom:6px}
+  input,select{width:100%;padding:8px 10px;border:1px solid #e3e6ef;border-radius:8px;font-size:14px}
+  button{background:#1155cc;color:#fff;border:0;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer}
+  button.ghost{background:#fff;color:#1155cc;border:1px solid #d6e0ff}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{padding:8px 6px;border-bottom:1px dashed #eef2ff;text-align:left;font-size:14px}
+  tr:last-child td{border-bottom:0}
+  .actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .output{margin-top:14px}
+  textarea{width:100%;min-height:220px;border-radius:8px;padding:12px;border:1px solid #e3e6ef;font-family:inherit;resize:vertical}
+  .small{font-size:13px;color:#666}
+  .btn-row{display:flex;gap:8px;align-items:center}
+  .pill{background:#eef6ff;padding:6px 8px;border-radius:999px;font-weight:600;color:#1155cc}
+  .muted{color:#777;font-size:13px}
+  @media (max-width:520px){ .form-row{flex-direction:column} .field{min-width:unset} }
+</style>
+</head>
+<body>
+  <main class="card" role="main" aria-labelledby="main-title">
+    <h1 id="main-title">🏥 Bed Movement Tool</h1>
+    <p class="lead">Add bed transfers & admissions, generate a WhatsApp-ready summary sorted by bed number (numeric → suffix).</p>
+
+    <div id="input-area">
+      <div class="form-row" style="margin-bottom:8px">
+        <div class="field">
+          <label for="bed">Bed number</label>
+          <input id="bed" placeholder="e.g. 1, 12, 23B, B12" />
+        </div>
+        <div class="field">
+          <label for="outName">Transferred-out patient (name)</label>
+          <input id="outName" placeholder="e.g. John Tan" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="transferredTo">Transferred to (ward / optional bed)</label>
+          <input id="transferredTo" placeholder="e.g. Ward 2A (bed 5) or Ward 3B" />
+        </div>
+        <div class="field">
+          <label for="inName">Admitting patient (name)</label>
+          <input id="inName" placeholder="e.g. Sarah Lee" />
+        </div>
+        <div class="field">
+          <label for="comingFrom">Coming from</label>
+          <input id="comingFrom" placeholder="e.g. ER, ICU, OT" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="addBtn">➕ Add / Update Entry</button>
+        <button id="clearBtn" class="ghost">Clear Inputs</button>
+        <div style="margin-left:auto" class="muted small">Tip: click a table row to edit it.</div>
+      </div>
+    </div>
+
+    <table id="entriesTable" aria-label="bed entries table" style="margin-top:12px">
+      <thead>
+        <tr><th style="width:18%">Bed</th><th style="width:26%">Transferred-out</th><th style="width:28%">Transferred to</th><th style="width:18%">Admit (from)</th><th style="width:10%">Actions</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="output">
+      <div class="btn-row" style="margin-bottom:8px">
+        <button id="genBtn">🖨️ Generate Output</button>
+        <button id="copyBtn" class="ghost">📋 Copy to Clipboard</button>
+        <button id="waBtn" style="background:#25D366">💬 Open WhatsApp</button>
+        <div style="margin-left:auto" class="small muted">Generated output is automatically sorted.</div>
+      </div>
+
+      <textarea id="outputArea" placeholder="Generated Bed Movement output will appear here..." readonly></textarea>
+    </div>
+
+    <p class="small muted" style="margin-top:12px">Save this file and open it in a browser. Works offline. Use WhatsApp button to open WhatsApp Web / App with the message prefilled.</p>
+  </main>
+
+<script>
+/*
+ Bed Movement — single-file app
+ - Sorts bed numbers numerically then by suffix (letters)
+ - Click table row to edit, delete to remove
+*/
+
+const state = { entries: [], editingIndex: -1 };
+
+const els = {
+  bed: document.getElementById('bed'),
+  outName: document.getElementById('outName'),
+  transferredTo: document.getElementById('transferredTo'),
+  inName: document.getElementById('inName'),
+  comingFrom: document.getElementById('comingFrom'),
+  addBtn: document.getElementById('addBtn'),
+  clearBtn: document.getElementById('clearBtn'),
+  tableBody: document.querySelector('#entriesTable tbody'),
+  genBtn: document.getElementById('genBtn'),
+  outputArea: document.getElementById('outputArea'),
+  copyBtn: document.getElementById('copyBtn'),
+  waBtn: document.getElementById('waBtn')
+};
+
+function normalizeTrim(s){ return (s||'').toString().trim(); }
+
+// attempt to parse a bed string: find first number and their suffix/prefix parts
+function parseBedKey(bedStr){
+  const s = normalizeTrim(bedStr);
+  if(!s) return { num: Infinity, suffix:'', raw: s };
+  const m = s.match(/(\d+)/); // first numeric sequence
+  if(m){
+    const num = parseInt(m[1],10);
+    const idx = m.index;
+    // suffix: everything before+after digits, uppercased for consistent compare
+    const prefix = s.slice(0, idx).trim().toUpperCase();
+    const after = s.slice(idx + m[1].length).trim().toUpperCase();
+    const suffix = (prefix + ' ' + after).trim();
+    return { num, suffix, raw: s.toUpperCase() };
+  } else {
+    // no number found - sort these last; suffix used for lexicographic compare
+    return { num: Infinity, suffix: s.toUpperCase(), raw: s.toUpperCase() };
+  }
+}
+
+function bedComparator(a,b){
+  const A = parseBedKey(a.bed);
+  const B = parseBedKey(b.bed);
+  if(A.num !== B.num) return A.num - B.num;
+  // same numeric part - compare suffix (empty string should come first)
+  if(A.suffix === B.suffix) return A.raw.localeCompare(B.raw);
+  if(A.suffix === '') return -1;
+  if(B.suffix === '') return 1;
+  return A.suffix.localeCompare(B.suffix);
+}
+
+function renderTable(){
+  const tbody = els.tableBody;
+  tbody.innerHTML = '';
+  state.entries.forEach((e, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(e.bed)}</td>
+      <td>${escapeHtml(e.outName)}</td>
+      <td>${escapeHtml(e.transferredTo)}</td>
+      <td>${escapeHtml(e.inName)} ${e.comingFrom ? `(<span class="muted">${escapeHtml(e.comingFrom)}</span>)` : ''}</td>
+      <td style="text-align:right"><button data-idx="${idx}" class="editBtn">Edit</button> <button data-idx="${idx}" class="delBtn">Delete</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // wire buttons
+  tbody.querySelectorAll('.editBtn').forEach(btn => btn.addEventListener('click', e=>{
+    const i = Number(btn.dataset.idx);
+    startEdit(i);
+  }));
+  tbody.querySelectorAll('.delBtn').forEach(btn => btn.addEventListener('click', e=>{
+    const i = Number(btn.dataset.idx);
+    if(confirm('Delete this entry?')) {
+      state.entries.splice(i,1);
+      state.editingIndex = -1;
+      renderTable();
+      generateOutput(); // update output automatically
+    }
+  }));
+
+  // click row to edit as well
+  tbody.querySelectorAll('tr').forEach((tr, i) => tr.addEventListener('click', ev => {
+    // avoid double-firing when clicking buttons (they already have handlers)
+    if(ev.target.tagName.toLowerCase() === 'button') return;
+    startEdit(i);
+  }));
+}
+
+function startEdit(i){
+  const e = state.entries[i];
+  els.bed.value = e.bed;
+  els.outName.value = e.outName;
+  els.transferredTo.value = e.transferredTo;
+  els.inName.value = e.inName;
+  els.comingFrom.value = e.comingFrom;
+  state.editingIndex = i;
+  els.addBtn.textContent = '💾 Update Entry';
+  els.bed.focus();
+}
+
+function clearInputs(){
+  els.bed.value = '';
+  els.outName.value = '';
+  els.transferredTo.value = '';
+  els.inName.value = '';
+  els.comingFrom.value = '';
+  state.editingIndex = -1;
+  els.addBtn.textContent = '➕ Add / Update Entry';
+}
+
+function getFormEntry(){
+  return {
+    bed: normalizeTrim(els.bed.value),
+    outName: normalizeTrim(els.outName.value),
+    transferredTo: normalizeTrim(els.transferredTo.value),
+    inName: normalizeTrim(els.inName.value),
+    comingFrom: normalizeTrim(els.comingFrom.value)
+  };
+}
+
+els.addBtn.addEventListener('click', ()=>{
+  const entry = getFormEntry();
+  if(!entry.bed){
+    alert('Please enter a bed number.');
+    els.bed.focus();
+    return;
+  }
+  if(state.editingIndex >= 0){
+    state.entries[state.editingIndex] = entry;
+    state.editingIndex = -1;
+    els.addBtn.textContent = '➕ Add / Update Entry';
+  } else {
+    state.entries.push(entry);
+  }
+  clearInputs();
+  renderTable();
+  generateOutput();
+});
+
+els.clearBtn.addEventListener('click', e=>{
+  clearInputs();
+});
+
+function generateOutput(){
+  if(state.entries.length === 0){
+    els.outputArea.value = '';
+    return;
+  }
+  // copy entries array then sort
+  const sorted = [...state.entries].sort(bedComparator);
+
+  // date string: "27 Oct 2025" style
+  const now = new Date();
+  const dateStr = now.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'2-digit' });
+  const header = `🏥 Bed Movement – ${dateStr}\n\n`;
+
+  let body = '';
+  for(const e of sorted){
+    const bedLabel = e.bed;
+    body += `🛏️ Bed ${bedLabel}:\n`;
+    if(e.outName){
+      const toText = e.transferredTo ? ` → Transferred to ${e.transferredTo}` : '';
+      body += `- ${e.outName}${toText}\n`;
+    } else if(e.transferredTo){
+      body += `- (Empty) → Transferred to ${e.transferredTo}\n`;
+    }
+    if(e.inName){
+      const fromText = e.comingFrom ? ` (from ${e.comingFrom})` : '';
+      body += `- New patient: ${e.inName}${fromText}\n`;
+    }
+    body += `\n`;
+  }
+
+  const full = header + body.trim() + '\n';
+  els.outputArea.value = full;
+  return full;
+}
+
+els.genBtn.addEventListener('click', () => {
+  generateOutput();
+  els.outputArea.focus();
+  els.outputArea.select();
+});
+
+// copy
+els.copyBtn.addEventListener('click', async ()=>{
+  const txt = els.outputArea.value;
+  if(!txt) { alert('No generated output to copy.'); return; }
+  try {
+    await navigator.clipboard.writeText(txt);
+    alert('Copied to clipboard — you can now paste into WhatsApp.');
+  } catch(err){
+    // fallback
+    els.outputArea.select();
+    document.execCommand('copy');
+    alert('Copied to clipboard.');
+  }
+});
+
+// Open WhatsApp Web / App with prefilled message
+els.waBtn.addEventListener('click', ()=>{
+  const txt = els.outputArea.value;
+  if(!txt){ alert('Please generate the output first.'); return; }
+  // encode (wa.me supports prefilled text via https://wa.me/?text=)
+  const encoded = encodeURIComponent(txt);
+  // open in new tab — on mobile this should open WhatsApp app, on desktop WhatsApp Web
+  window.open('https://wa.me/?text=' + encoded, '_blank');
+});
+
+// minimal HTML-escape
+function escapeHtml(s){
+  if(!s) return '';
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// allow pressing Enter to add when focused in last field
+[els.bed, els.outName, els.transferredTo, els.inName, els.comingFrom].forEach(input=>{
+  input.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      els.addBtn.click();
+    }
+  });
+});
+
+// initial render
+renderTable();
+generateOutput();
+
+</script>
+</body>
+</html>
